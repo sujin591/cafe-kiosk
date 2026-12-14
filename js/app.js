@@ -302,7 +302,7 @@ function playOpening(srcOrList = OPENING_SRC) {
   playAt(0);
 }
 
-/** 성공 화면: 성공.mp3 재생 후 1초 뒤 수진-성공.mp3 시작 (첫 파일이 끝날 때까지 기다리지 않음) */
+/** 성공 화면: 성공.mp3가 들리기 시작한 뒤 1초 만에 수진-성공.mp3 시작 */
 function playSuccessSounds() {
   stopOpening();
   const fx = new Audio(mediaSrc(SUCCESS_SRC));
@@ -322,10 +322,13 @@ function playSuccessSounds() {
     openingTimer = setTimeout(startVoice, 1000);
   };
 
-  fx.play().then(armVoice).catch(() => {
+  // 재생이 실제로 시작되는 순간부터 1초를 센다 (로딩 대기 시간은 빼기)
+  fx.addEventListener("playing", armVoice, { once: true });
+  fx.play().catch(() => {
     if (!openingClips.includes(fx)) return;
     showSoundGate(fx, () => {
-      fx.play().then(armVoice).catch(() => {});
+      fx.addEventListener("playing", armVoice, { once: true });
+      fx.play().catch(() => {});
     });
   });
 }
@@ -381,8 +384,9 @@ function renderIntroVideo() {
         playsinline
         webkit-playsinline
         preload="auto"
-        src="${mediaSrc(INTRO_VIDEO_SRC)}"
-      ></video>
+      >
+        <source src="${mediaSrc(INTRO_VIDEO_SRC)}" type="video/mp4" />
+      </video>
       <button type="button" class="intro-tap" id="btn-intro-tap" hidden>
         <span class="intro-tap-icon" aria-hidden="true">▶</span>
         <span class="intro-tap-text">화면을 눌러<br />영상을 시작해 주세요</span>
